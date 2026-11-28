@@ -1,0 +1,10 @@
+indicator_code,value,notes
+OPD_TOTAL,1200,All outpatient visits
+OPD_MALE,680,Male outpatient visits
+OPD_FEMALE,520,Female outpatient visits
+IPD_ADMISSIONS,140,Inpatient admissions
+IPD_DISCHARGES,132,Inpatient discharges
+IPD_BED_DAYS,670,Total inpatient bed days
+ANC_1ST_VISIT,85,First antenatal visits
+ANC_4TH_VISIT,48,Fourth antenatal visits
+IMMUNISATION_PENTA3,73,Penta 3 doses

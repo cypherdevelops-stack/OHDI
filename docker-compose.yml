@@ -1,0 +1,30 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ohdi
+      POSTGRES_USER: ohdi
+      POSTGRES_PASSWORD: ohdi-local-only
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ohdi -d ohdi"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  web:
+    build: .
+    command: sh -c "python backend/manage.py makemigrations --noinput && python backend/manage.py migrate && python backend/manage.py runserver 0.0.0.0:8000"
+    environment:
+      DJANGO_SECRET_KEY: local-compose-only-change-me
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
+      DATABASE_URL: postgres://ohdi:ohdi-local-only@db:5432/ohdi
+      TIME_ZONE: Africa/Nairobi
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+volumes:
+  postgres_data:
