@@ -3,9 +3,9 @@ from decimal import Decimal
 from django.test import TestCase, SimpleTestCase
 from django.core.files.uploadedfile import SimpleUploadedFile
 from .importers import read_upload, ImportFormatError
-from .models import Indicator, ValidationRule
+from .models import DataDictionaryEntry, Indicator, ValidationRule
 from .models import ReportingPeriod
-from .services import import_facility_submission, review_submission
+from .services import enqueue_import_job, import_facility_submission, process_import_job, review_submission
 from .exceptions import SubmissionImportError
 from .validation import validate_values
 
@@ -79,3 +79,53 @@ class SubmissionWorkflowTests(TestCase):
         submission, _ = import_facility_submission(user=self.submitter, facility=self.facility, year=2026, month=3, upload=self._upload(10))
         with self.assertRaises(SubmissionImportError):
             review_submission(reviewer=self.reviewer, submission=submission, decision=submission.Status.REJECTED)
+
+    def test_import_job_is_persisted_and_processed(self):
+        job = enqueue_import_job(user=self.submitter, facility=self.facility, year=2026, month=3, upload=self._upload(10))
+        self.assertEqual(job.status, job.Status.QUEUED)
+        processed = process_import_job(job.pk)
+        self.assertEqual(processed.status, processed.Status.SUCCEEDED)
+        self.assertIsNotNone(processed.submission_id)
+
+
+class DataDictionaryWorkflowTests(TestCase):
+    def setUp(self):
+        from django.contrib.auth import get_user_model
+        self.indicator = Indicator.objects.create(code="DICT_TOTAL", name="Dictionary total")
+        self.user = get_user_model().objects.create_user(username="dictionary-admin", password="test-pass", email="dictionary@example.com", is_staff=True)
+
+    def _entry(self, version=1):
+        return DataDictionaryEntry.objects.create(
+            indicator=self.indicator,
+            version=version,
+            official_name="Official dictionary total",
+            definition="The total number recorded under the approved reporting definition.",
+            purpose="Operational monitoring.",
+            measure_type=DataDictionaryEntry.MeasureType.COUNT,
+            inclusion_criteria="Include all eligible records in the reporting period.",
+            exclusion_criteria="Exclude duplicates and cancelled records.",
+            disaggregations="sex, age group",
+            data_source="Facility register",
+            reporting_frequency="Monthly",
+            reporting_unit="Facility",
+            standard_reference="Approved reporting standard v1.0",
+            effective_from="2026-01-01",
+            created_by=self.user,
+        )
+
+    def test_staff_can_publish_definition_and_create_next_version(self):
+        entry = self._entry()
+        self.client.force_login(self.user)
+        response = self.client.post(f"/data-dictionary/{entry.pk}/publish/")
+        self.assertEqual(response.status_code, 302)
+        entry.refresh_from_db()
+        self.assertEqual(entry.status, DataDictionaryEntry.Status.ACTIVE)
+        self.assertTrue(entry.is_current)
+
+        response = self.client.get(f"/data-dictionary/{entry.pk}/new-version/")
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(DataDictionaryEntry.objects.filter(indicator=self.indicator, version=2, status=DataDictionaryEntry.Status.DRAFT).exists())
+
+    def test_dictionary_is_staff_only(self):
+        response = self.client.get("/data-dictionary/")
+        self.assertEqual(response.status_code, 302)

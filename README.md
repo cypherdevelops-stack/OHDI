@@ -23,6 +23,10 @@ OHDI is a multi-facility Health Information Management and analytics platform. T
 - Guided indicator catalogue at `/catalogue/` for staff users, including indicator definitions, required status, active status, units, display order and baseline numeric bounds.
 - Configurable validation rules for ranges, non-negative values, whole numbers, allowed numeric values and cross-indicator comparisons. Rules can be errors that block imports or warnings that are recorded for review.
 - Versioned submission review workflow with approve/reject decisions, mandatory rejection feedback, audit events and correction resubmissions.
+- Governed, versioned data dictionary at `/data-dictionary/`, with source-backed definitions, calculation methods, inclusion/exclusion criteria, approved disaggregations, effective dates and publish/retire controls.
+- Authorised integration registry at `/integrations/`, with endpoint ownership, standard/version metadata, secret references, interoperability mappings, mapping validation, audited exchange runs and an approved-submission CSV export adapter.
+- Asynchronous import queue with durable job status, a worker command, operations monitoring at `/monitoring/`, a database health endpoint at `/healthz/`, retention-managed backups, and container deployment automation.
+- Production-hardening controls with structured application logs, operational alert records, stale-worker/backup checks, secret-reference validation before integration authorization, and an operational health command.
 - Synthetic demo seeding command and sample import template.
 - Automated tests for key data quality and access workflows.
 
@@ -45,7 +49,6 @@ py -3.12 -m venv .venv
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 Copy-Item .env.example .env
-python backend\manage.py makemigrations accounts facilities data_management quality audit
 python backend\manage.py migrate
 python backend\manage.py seed_demo
 python backend\manage.py createsuperuser
@@ -64,7 +67,6 @@ source .venv/bin/activate
 python -m pip install --upgrade pip
 pip install -r requirements.txt
 cp .env.example .env
-python backend/manage.py makemigrations accounts facilities data_management quality audit
 python backend/manage.py migrate
 python backend/manage.py seed_demo
 python backend/manage.py createsuperuser
@@ -87,10 +89,10 @@ The demo system administrator is created as a local superuser so the admin conso
 
 ## First-run notes
 
-This starter generates its initial Django migrations from the included models during setup. After the first `makemigrations` run, commit the generated `migrations/` files to version control so future schema changes can be reviewed and deployed predictably. The helper scripts and container examples generate and apply the initial migrations automatically.
+The project includes committed Django migrations. Setup and deployment apply those migrations; developers should run `makemigrations` only when changing models, review the generated migration, and commit it before deployment.
 
 
-1. Run `makemigrations` once after installing dependencies, then `migrate`.
+1. Apply the committed migrations with `migrate` after installing dependencies.
 2. `seed_demo` creates a synthetic county called **Demo County** and facilities whose names are clearly marked as demonstration facilities. The data does not represent real service delivery.
 3. The system administrator can use `/admin/` to configure users, facilities, indicators and reporting periods.
 4. Log in as `facility_officer` to view a facility-scoped dashboard and submissions. Log in as `county_manager` to view county-wide aggregates.
@@ -107,6 +109,24 @@ Staff users can open `/catalogue/` from the workspace administration navigation.
 - **Compare**: compares an indicator with another indicator using `≤`, `≥`, `<`, `>` or `=`.
 
 Errors block an import. Warnings allow the import but appear in the submission quality assessment. Required indicators feed completeness scoring, while configured comparison rules feed consistency scoring. The Django admin also exposes the same models at `/admin/` for bulk and advanced administration.
+
+### Governed data dictionary
+
+Staff users can open `/data-dictionary/` to maintain the definition that gives each indicator its official reporting meaning. Each definition records the approved standard reference, optional source document URL, official name, definition, purpose, measure type, numerator, denominator, calculation method, inclusion and exclusion criteria, approved disaggregations, data source, reporting frequency, reporting unit, effective dates and governance notes.
+
+Definitions are versioned. New work is saved as a draft; publishing makes it the active version and retires the previous active version for that indicator. Published definitions are immutable, so changes must be proposed as a new version. The application records who approved each version and when, and writes publish/retire events to the audit trail. The project’s initial catalogue remains synthetic until the responsible national, county or institutional authority supplies the adopted references and definitions.
+
+### Integrations and interoperability mappings
+
+Staff users can open `/integrations/` to register an external boundary such as CSV exchange, DHIS2, FHIR, REST or SFTP. Each endpoint records its direction, standard version, owner, contact, activation state and authorization state. Secrets are not stored in OHDI; authenticated endpoints use a reference to an environment variable or secret manager entry.
+
+Mappings connect each internal indicator to one external code and can declare the external name/unit, required status and deterministic numeric transformation. Before export, OHDI validates that every submitted value has an active mapping and that required mapped indicators are present. Approved submissions can be exported through the working CSV adapter, and every successful or failed run is recorded with its endpoint, submission, record counts, artifact name and audit event. DHIS2, FHIR, REST and SFTP are represented in the controlled registry so connector-specific adapters can be added against an approved external contract without bypassing authorization and mapping governance.
+
+### Operations, monitoring and backups
+
+Uploads are persisted as queued import jobs and processed by `python backend/manage.py process_import_jobs`. Run it once for a batch or use `--worker --interval 5` as a long-running worker. Each job records its status, attempts, timestamps, processed rows, resulting submission and failure message. Staff can inspect the queue at `/monitoring/`; automated probes can use `/healthz/` for a database-backed health response.
+
+Run `python backend/manage.py backup_database` to create a timestamped SQLite copy or PostgreSQL `pg_dump`, record its checksum and size, and remove backups older than the configured retention period. Configure `OHDI_BACKUP_DIR` and `OHDI_BACKUP_RETENTION_DAYS`. Docker Compose includes separate web, import-worker and backup-loop services, with shared upload and backup volumes.
 
 ## Import file format
 
@@ -198,13 +218,13 @@ Before any shared or production deployment:
 - No offline-first synchronisation, clinical decision support or patient-level record management is included.
 - Accuracy is not automatically certified by the application.
 
-## Suggested next milestones
+## Milestone status and next work
 
-1. Add a guided indicator catalogue and configurable validation-rule interface.
-2. Add approval/rejection workflows and resubmission versioning.
-3. Add a data dictionary aligned to the exact reporting definitions adopted by the intended users.
-4. Add authorised integration adapters and interoperability mapping.
-5. Add asynchronous imports, monitoring, backups and deployment automation.
+1. **Completed:** guided indicator catalogue and configurable validation-rule interface.
+2. **Completed:** approval/rejection workflows and resubmission versioning.
+3. **Completed:** governed data dictionary aligned to source-backed reporting definitions.
+4. **Completed foundation:** authorised integration registry, interoperability mappings and approved-submission CSV adapter. DHIS2, FHIR, REST and SFTP connector implementations should be added only after their approved external contracts and credentials are available.
+5. **Completed:** asynchronous imports, monitoring, backups, deployment automation and baseline production hardening. Remaining environment-specific work is external backup storage, alert delivery, centralized log aggregation, and production scheduler/secret-manager integration.
 
 ## License
 

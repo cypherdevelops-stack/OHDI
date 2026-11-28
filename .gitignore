@@ -6,6 +6,8 @@ __pycache__/
 *.sqlite3
 /db.sqlite3
 /assets/database/*.sqlite3
+/assets/backups/
+/assets/uploads/
 /staticfiles/
 /media/
 .coverage

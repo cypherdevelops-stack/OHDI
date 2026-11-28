@@ -2,6 +2,5 @@
 set -o errexit
 python -m pip install --upgrade pip
 pip install -r requirements.txt
-python backend/manage.py makemigrations --noinput
 python backend/manage.py migrate --noinput
 python backend/manage.py collectstatic --noinput

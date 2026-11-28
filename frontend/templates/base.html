@@ -18,7 +18,7 @@
     <a class="nav-link" href="{% url 'submissions:list' %}">▤ <span>Submissions</span></a>
     {% if user.can_submit_data %}<a class="nav-link" href="{% url 'submissions:import' %}">＋ <span>Import data</span></a>{% endif %}
     <a class="nav-link" href="{% url 'reports:home' %}">▧ <span>Reports</span></a>
-    {% if user.is_staff %}<div class="nav-label">ADMINISTRATION</div><a class="nav-link" href="{% url 'catalogue:index' %}">◈ <span>Indicator catalogue</span></a><a class="nav-link" href="{% url 'admin:index' %}">⚙ <span>Admin console</span></a>{% endif %}
+    {% if user.is_staff %}<div class="nav-label">ADMINISTRATION</div><a class="nav-link" href="{% url 'catalogue:index' %}">◈ <span>Indicator catalogue</span></a><a class="nav-link" href="{% url 'dictionary:index' %}">▥ <span>Data dictionary</span></a><a class="nav-link" href="{% url 'integrations:index' %}">⇄ <span>Integrations</span></a><a class="nav-link" href="{% url 'monitoring' %}">◉ <span>Monitoring</span></a><a class="nav-link" href="{% url 'admin:index' %}">⚙ <span>Admin console</span></a>{% endif %}
     <div class="sidebar-bottom"><div class="user-chip"><div class="avatar">{{ user.username|slice:':1'|upper }}</div><div><b>{{ user.get_full_name|default:user.username }}</b><small>{{ user.get_role_display|default:'User' }}</small></div></div><form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="logout-button" type="submit">Sign out</button></form></div>
   </aside>
   <main class="main-area">

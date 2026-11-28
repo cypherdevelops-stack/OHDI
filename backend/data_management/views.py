@@ -11,8 +11,8 @@ from quality.services import assess_submission
 
 from .exceptions import SubmissionImportError
 from .forms import SubmissionUploadForm
-from .models import FacilitySubmission
-from .services import import_facility_submission, review_submission
+from .models import FacilitySubmission, ImportJob
+from .services import enqueue_import_job, retry_import_job, review_submission
 from .workflow_forms import RejectionForm
 
 
@@ -44,7 +44,7 @@ def submission_import(request):
         try:
             month = form.cleaned_data["reporting_month"]
             parsed = datetime.strptime(month, "%Y-%m")
-            submission, assessment = import_facility_submission(
+            job = enqueue_import_job(
                 user=request.user,
                 facility=form.cleaned_data["facility"],
                 year=parsed.year,
@@ -52,12 +52,28 @@ def submission_import(request):
                 upload=form.cleaned_data["data_file"],
                 notes=form.cleaned_data["notes"],
             )
-            message = "Resubmission received" if submission.version > 1 else "Submission imported"
-            messages.success(request, f"{message}. Initial data-quality score: {assessment.overall_score if assessment.overall_score is not None else 'Not available'}%.")
-            return redirect("submissions:detail", pk=submission.pk)
+            messages.success(request, f"Import queued as job {job.pk}. A worker will process it asynchronously.")
+            return redirect("submissions:job_detail", pk=job.pk)
         except (ValueError, SubmissionImportError) as exc:
             form.add_error(None, str(exc))
     return render(request, "submissions/import.html", {"form": form})
+
+
+@login_required
+def import_job_detail(request, pk):
+    job = get_object_or_404(ImportJob.objects.select_related("facility", "created_by", "submission"), pk=pk)
+    if not request.user.is_staff and not can_access_facility(request.user, job.facility):
+        raise PermissionDenied
+    if request.method == "POST" and request.POST.get("action") == "retry":
+        if not request.user.is_staff and not request.user.can_submit_data:
+            raise PermissionDenied
+        try:
+            retry_import_job(job_id=job.pk, user=request.user)
+            messages.success(request, "The failed import job was requeued.")
+        except SubmissionImportError as exc:
+            messages.error(request, str(exc))
+        return redirect("submissions:job_detail", pk=pk)
+    return render(request, "submissions/import_job_detail.html", {"job": job})
 
 
 @login_required

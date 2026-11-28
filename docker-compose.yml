@@ -14,7 +14,7 @@ services:
       retries: 10
   web:
     build: .
-    command: sh -c "python backend/manage.py makemigrations --noinput && python backend/manage.py migrate && python backend/manage.py runserver 0.0.0.0:8000"
+    command: ["python", "backend/manage.py", "runserver", "0.0.0.0:8000"]
     environment:
       DJANGO_SECRET_KEY: local-compose-only-change-me
       DJANGO_DEBUG: "True"
@@ -26,5 +26,40 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - upload_data:/app/assets/uploads
+      - backup_data:/app/assets/backups
+  import_worker:
+    build: .
+    command: ["python", "backend/manage.py", "process_import_jobs", "--worker", "--interval", "5"]
+    environment:
+      DJANGO_SECRET_KEY: local-compose-only-change-me
+      DJANGO_DEBUG: "True"
+      DJANGO_ALLOWED_HOSTS: localhost,127.0.0.1,web
+      DATABASE_URL: postgres://ohdi:ohdi-local-only@db:5432/ohdi
+      TIME_ZONE: Africa/Nairobi
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - upload_data:/app/assets/uploads
+      - backup_data:/app/assets/backups
+  backup:
+    build: .
+    command: ["/app/scripts/backup_loop.sh"]
+    environment:
+      DJANGO_SECRET_KEY: local-compose-only-change-me
+      DJANGO_DEBUG: "True"
+      DATABASE_URL: postgres://ohdi:ohdi-local-only@db:5432/ohdi
+      TIME_ZONE: Africa/Nairobi
+      OHDI_BACKUP_INTERVAL_SECONDS: "86400"
+      OHDI_BACKUP_RETENTION_DAYS: "30"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - backup_data:/app/assets/backups
 volumes:
   postgres_data:
+  upload_data:
+  backup_data:

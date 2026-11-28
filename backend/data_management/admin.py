@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import ReportingPeriod, Indicator, ValidationRule, FacilitySubmission, FacilityDataValue
+from .models import DataDictionaryEntry, ReportingPeriod, Indicator, ValidationRule, FacilitySubmission, FacilityDataValue
 
 @admin.register(ReportingPeriod)
 class ReportingPeriodAdmin(admin.ModelAdmin):
@@ -17,6 +17,13 @@ class ValidationRuleAdmin(admin.ModelAdmin):
     list_display = ("indicator", "name", "rule_type", "severity", "is_active", "display_order")
     list_filter = ("rule_type", "severity", "is_active")
     search_fields = ("indicator__code", "indicator__name", "name")
+
+@admin.register(DataDictionaryEntry)
+class DataDictionaryEntryAdmin(admin.ModelAdmin):
+    list_display = ("indicator", "version", "official_name", "status", "is_current", "standard_reference", "approved_by", "approved_at")
+    list_filter = ("status", "is_current", "measure_type", "reporting_frequency")
+    search_fields = ("indicator__code", "indicator__name", "official_name", "standard_reference")
+    readonly_fields = ("version", "created_by", "approved_by", "approved_at", "created_at", "updated_at")
 
 class DataValueInline(admin.TabularInline):
     model = FacilityDataValue
