@@ -1,47 +1,70 @@
 # OpenHealth Data Intelligence (OHDI)
 
-**Version:** 1.0.0 MVP  
-**Developer:** CyDevs (Cypher-Develops)  
-**Tagline:** Transforming Health Data into Actionable Intelligence
+**Product:** OpenHealth Data Intelligence  
+**Release track:** Production foundation → controlled health-system pilot  
+**Owner:** CyDevs (Cypher-Develops)  
+**Tagline:** Turning trusted health data into timely operational action
 
-OHDI is a multi-facility Health Information Management and analytics platform. This starter release provides facility hierarchy management, role-aware access, aggregate health-data imports, configurable indicators, validation and data-quality assessments, dashboards, CSV/PDF reports, an audit trail, a read-only REST API, and synthetic demonstration data.
+OHDI is a multi-facility health information management and analytics product for collecting, validating, reviewing, governing, integrating and using aggregate health-service data. It gives health authorities and facility teams a shared operating layer for reporting periods, indicator definitions, quality controls, approval workflows, dashboards, exports, interoperability and operational monitoring.
 
-> **Important:** This is a portfolio MVP, not a certified clinical, EMR, KHIS or national reporting system. It is not ready for production use with identifiable patient data. The demo dataset is synthetic. Do not upload real patient records or confidential facility data.
+OHDI is being developed as a real product for accountable deployment. The current codebase is the production foundation and should move through the phased readiness, pilot and scale programme below before it is used for regulated or patient-identifiable workloads.
 
-## What is included
+## Product promise
+
+OHDI is designed to help health systems:
+
+- Establish one governed catalogue of indicators and reporting definitions.
+- Collect structured aggregate reports from facilities.
+- Catch invalid, incomplete and inconsistent data before it reaches decision-makers.
+- Route submissions through transparent review, approval and correction workflows.
+- Preserve version history and audit evidence for every important action.
+- Connect approved data to external systems through explicit interoperability mappings.
+- Give leaders timely, scoped dashboards and operational reports.
+- Detect operational failures in imports, backups and integrations before they become silent data loss.
+
+The product deliberately separates data capture, data quality, operational review, governance, interoperability and analytics. That separation is essential for a system that must be trusted by facilities, reviewers, programme managers, auditors and technical operators.
+
+## Current production foundation
+
+The current release includes:
 
 - County → sub-county → facility hierarchy.
-- Custom user roles with scoped facility visibility.
+- Scoped role-based access for system, county, sub-county, facility and analyst users.
 - Monthly reporting periods and facility submissions.
-- CSV and XLSX import (`indicator_code,value,notes`).
-- Data quality checks for completeness, validity, consistency, timeliness and uniqueness. Accuracy is explicitly marked **not independently assessed** because this requires source-register reconciliation.
-- County/sub-county/facility dashboard views and facility comparisons.
-- CSV and PDF summary exports.
-- Audit events for important data actions.
+- CSV/XLSX data capture with durable asynchronous import jobs.
+- Configurable indicator catalogue and validation rules.
+- Governed, versioned data dictionary with source references and approval controls.
+- Data-quality assessment for completeness, validity, consistency, timeliness and uniqueness.
+- Submission approval, rejection, correction and resubmission versioning.
+- Facility, county and sub-county dashboards.
+- CSV and PDF operational reports.
+- Audit events for material data and governance actions.
 - Read-only authenticated REST API under `/api/`.
-- Django admin for controlled configuration.
-- Guided indicator catalogue at `/catalogue/` for staff users, including indicator definitions, required status, active status, units, display order and baseline numeric bounds.
-- Configurable validation rules for ranges, non-negative values, whole numbers, allowed numeric values and cross-indicator comparisons. Rules can be errors that block imports or warnings that are recorded for review.
-- Versioned submission review workflow with approve/reject decisions, mandatory rejection feedback, audit events and correction resubmissions.
-- Governed, versioned data dictionary at `/data-dictionary/`, with source-backed definitions, calculation methods, inclusion/exclusion criteria, approved disaggregations, effective dates and publish/retire controls.
-- Authorised integration registry at `/integrations/`, with endpoint ownership, standard/version metadata, secret references, interoperability mappings, mapping validation, audited exchange runs and an approved-submission CSV export adapter.
-- Asynchronous import queue with durable job status, a worker command, operations monitoring at `/monitoring/`, a database health endpoint at `/healthz/`, retention-managed backups, and container deployment automation.
-- Production-hardening controls with structured application logs, operational alert records, stale-worker/backup checks, secret-reference validation before integration authorization, and an operational health command.
-- Synthetic demo seeding command and sample import template.
-- Automated tests for key data quality and access workflows.
+- Integration registry and indicator-to-external-code mappings.
+- Approved-submission CSV exchange adapter.
+- Monitoring dashboard at `/monitoring/` and health probe at `/healthz/`.
+- Import worker, backup command, backup retention and container deployment automation.
+- Structured logs, operational alerts and deployment health checks.
+
+The foundation is production-oriented, but production use still requires completion of the readiness gates and formal approval described below.
 
 ## Technology
 
 - Python 3.10+
 - Django 5.2 LTS
 - Django REST Framework
-- PostgreSQL for hosted deployments; SQLite for local development
-- Pandas is intentionally not required: CSV and XLSX import are handled with Python's CSV module and OpenPyXL.
-- Chart.js for dashboard charts (loaded from a CDN in the browser).
+- PostgreSQL for deployed environments
+- SQLite for local development only
+- OpenPyXL for XLSX processing
+- ReportLab for PDF reporting
+- Whitenoise for static assets
+- Gunicorn for WSGI deployment
+- Docker Compose for local multi-service operation
+- Chart.js for dashboard visualisation
 
-## Quick start (Windows PowerShell)
+## Local development
 
-A helper script is also available at `scripts/setup_windows.ps1`.
+### Windows PowerShell
 
 ```powershell
 py -3.12 -m venv .venv
@@ -55,11 +78,7 @@ python backend\manage.py createsuperuser
 python backend\manage.py runserver
 ```
 
-Open `http://127.0.0.1:8000/`.
-
-## Quick start (Linux/macOS)
-
-A helper script is also available at `scripts/setup_unix.sh`.
+### Linux/macOS
 
 ```bash
 python3 -m venv .venv
@@ -73,159 +92,215 @@ python backend/manage.py createsuperuser
 python backend/manage.py runserver
 ```
 
-### Demo accounts
+Open `http://127.0.0.1:8000/`.
 
-`seed_demo` creates these local-only accounts (change the passwords immediately outside a disposable local demo):
+For asynchronous imports, run a second process:
 
-| Role | Username | Password |
-|---|---|---|
-| System administrator | `ohdi_admin` | `OHDI-Demo-ChangeMe!` |
-| County administrator | `county_manager` | `OHDI-Demo-ChangeMe!` |
-| Sub-county administrator | `subcounty_manager` | `OHDI-Demo-ChangeMe!` |
-| Facility data officer | `facility_officer` | `OHDI-Demo-ChangeMe!` |
-| Data analyst | `data_analyst` | `OHDI-Demo-ChangeMe!` |
+```bash
+python backend/manage.py process_import_jobs --worker --interval 5
+```
 
-The demo system administrator is created as a local superuser so the admin console is accessible. These are deliberately predictable demo credentials. Never use them in a deployed environment. `seed_demo` is safe to rerun: it updates/creates demo reference data and sample submissions without creating duplicate facility-period submissions.
+For a local operational check:
 
-## First-run notes
+```bash
+python backend/manage.py check
+python backend/manage.py check_operations
+python backend/manage.py test core integrations data_management quality
+```
 
-The project includes committed Django migrations. Setup and deployment apply those migrations; developers should run `makemigrations` only when changing models, review the generated migration, and commit it before deployment.
+## Production deployment baseline
 
+Use PostgreSQL, a strong secret, HTTPS, a managed backup destination and a process supervisor. The included Docker entrypoint applies committed migrations and collects static files before starting the configured process. Docker Compose defines separate web, import-worker and backup-loop services for a local production-like topology.
 
-1. Apply the committed migrations with `migrate` after installing dependencies.
-2. `seed_demo` creates a synthetic county called **Demo County** and facilities whose names are clearly marked as demonstration facilities. The data does not represent real service delivery.
-3. The system administrator can use `/admin/` to configure users, facilities, indicators and reporting periods.
-4. Log in as `facility_officer` to view a facility-scoped dashboard and submissions. Log in as `county_manager` to view county-wide aggregates.
-5. Use `/submissions/import/` to upload a CSV or XLSX file. Choose the facility and reporting month in the form. Required columns: `indicator_code` and `value`; `notes` is optional.
+Required production controls:
 
-### Indicator catalogue and validation rules
+- `DEBUG=False`.
+- Strong, rotated `DJANGO_SECRET_KEY`.
+- Explicit `DJANGO_ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
+- PostgreSQL through `DATABASE_URL`.
+- HTTPS termination and secure cookies.
+- A secret manager for integration credentials.
+- External, encrypted and tested backup storage.
+- Centralized logs and alert delivery.
+- A documented incident-response and data-restoration procedure.
+- Named system owners for indicators, integrations, security and operations.
 
-Staff users can open `/catalogue/` from the workspace administration navigation. Use **Add indicator** to define a stable indicator code, description, category, unit, required status, active status, display order and baseline minimum/maximum values. Use **Add validation rule** to add targeted rules to an indicator:
+Never run the demo seed command or use demo credentials in a production environment.
 
-- **Range**: an additional lower and/or upper bound.
-- **Non-negative**: rejects values below zero.
-- **Whole number**: rejects decimal values for count-style indicators.
-- **Allowed list**: accepts only configured numeric values.
-- **Compare**: compares an indicator with another indicator using `≤`, `≥`, `<`, `>` or `=`.
+## Governance features
 
-Errors block an import. Warnings allow the import but appear in the submission quality assessment. Required indicators feed completeness scoring, while configured comparison rules feed consistency scoring. The Django admin also exposes the same models at `/admin/` for bulk and advanced administration.
+### Indicator catalogue and validation
+
+Staff users manage indicators at `/catalogue/`. Each indicator has a stable code, definition metadata, category, unit, required/active status, display order and baseline numeric bounds. Validation rules support ranges, non-negative values, whole numbers, allowed values and cross-indicator comparisons. Error rules block imports; warning rules allow imports but remain visible in quality assessment.
 
 ### Governed data dictionary
 
-Staff users can open `/data-dictionary/` to maintain the definition that gives each indicator its official reporting meaning. Each definition records the approved standard reference, optional source document URL, official name, definition, purpose, measure type, numerator, denominator, calculation method, inclusion and exclusion criteria, approved disaggregations, data source, reporting frequency, reporting unit, effective dates and governance notes.
+Staff users manage source-backed definitions at `/data-dictionary/`. Each version captures the official name, definition, purpose, measure type, numerator, denominator, calculation method, inclusion and exclusion criteria, approved disaggregations, data source, reporting frequency, reporting unit, standard reference, source document and effective dates.
 
-Definitions are versioned. New work is saved as a draft; publishing makes it the active version and retires the previous active version for that indicator. Published definitions are immutable, so changes must be proposed as a new version. The application records who approved each version and when, and writes publish/retire events to the audit trail. The project’s initial catalogue remains synthetic until the responsible national, county or institutional authority supplies the adopted references and definitions.
+Definitions move through draft, active and retired states. Published definitions are immutable; changes are proposed as a new version. A definition cannot be published without the core governance fields and an adopted standard reference. The initial sample catalogue is not an official national definition until the responsible authority supplies and approves the relevant source.
 
-### Integrations and interoperability mappings
+### Submission review
 
-Staff users can open `/integrations/` to register an external boundary such as CSV exchange, DHIS2, FHIR, REST or SFTP. Each endpoint records its direction, standard version, owner, contact, activation state and authorization state. Secrets are not stored in OHDI; authenticated endpoints use a reference to an environment variable or secret manager entry.
+Imported records begin as **Submitted**. Authorized reviewers can approve them or reject them with an actionable reason. Rejected records can be corrected through a new version while the prior version remains preserved. Approved submissions cannot be overwritten for the same facility and reporting period.
 
-Mappings connect each internal indicator to one external code and can declare the external name/unit, required status and deterministic numeric transformation. Before export, OHDI validates that every submitted value has an active mapping and that required mapped indicators are present. Approved submissions can be exported through the working CSV adapter, and every successful or failed run is recorded with its endpoint, submission, record counts, artifact name and audit event. DHIS2, FHIR, REST and SFTP are represented in the controlled registry so connector-specific adapters can be added against an approved external contract without bypassing authorization and mapping governance.
+### Interoperability
 
-### Operations, monitoring and backups
+Staff can register CSV, DHIS2, FHIR, REST and SFTP boundaries at `/integrations/`. Endpoints record direction, standard version, ownership, authorization state and secret references. Mappings connect internal indicators to external codes and can apply deterministic numeric transformations. Approved submissions can be exported through the CSV adapter; every exchange is recorded and audited. Connector-specific network adapters must be implemented against an approved external contract, authentication model and data-sharing agreement.
 
-Uploads are persisted as queued import jobs and processed by `python backend/manage.py process_import_jobs`. Run it once for a batch or use `--worker --interval 5` as a long-running worker. Each job records its status, attempts, timestamps, processed rows, resulting submission and failure message. Staff can inspect the queue at `/monitoring/`; automated probes can use `/healthz/` for a database-backed health response.
+### Operations
 
-Run `python backend/manage.py backup_database` to create a timestamped SQLite copy or PostgreSQL `pg_dump`, record its checksum and size, and remove backups older than the configured retention period. Configure `OHDI_BACKUP_DIR` and `OHDI_BACKUP_RETENTION_DAYS`. Docker Compose includes separate web, import-worker and backup-loop services, with shared upload and backup volumes.
+Uploads become durable import jobs and are processed by a separate worker. Staff can inspect queue health, failed jobs, integration exchanges, backup freshness and audit activity at `/monitoring/`. Automated probes use `/healthz/`. Backups are created with:
 
-## Import file format
-
-```csv
-indicator_code,value,notes
-OPD_TOTAL,1200,All outpatient visits
-OPD_MALE,680,
-OPD_FEMALE,520,
-IPD_ADMISSIONS,140,
-IPD_DISCHARGES,132,
-IPD_BED_DAYS,670,
-ANC_1ST_VISIT,85,
-ANC_4TH_VISIT,48,
-IMMUNISATION_PENTA3,73,
+```bash
+python backend/manage.py backup_database
 ```
 
-Use the template in `frontend/static/sample_data/facility_monthly_template.csv`. Values are aggregate counts. Each indicator code may appear only once per submission. The system deliberately does not infer patient-level information.
+Configure `OHDI_BACKUP_DIR`, `OHDI_BACKUP_RETENTION_DAYS` and `OHDI_IMPORT_JOB_MAX_ATTEMPTS`. Backups must be copied to an external encrypted destination and periodically restored in a test environment before production sign-off.
 
-## Data-quality interpretation
+## Development phases to a fully functioning system
 
-- **Completeness:** required indicators supplied / required indicators configured.
-- **Validity:** values within the configured minimum and maximum bounds.
-- **Consistency:** configured cross-indicator checks, including OPD total ≥ male + female where all three are supplied.
-- **Timeliness:** submission date compared with the reporting period's configured due date (default: 7 days after month-end).
-- **Uniqueness:** duplicate indicator codes within an upload are rejected; database uniqueness constraints prevent duplicate indicator values and duplicate facility-period submissions.
-- **Accuracy:** shown as *Not assessed*. Plausibility checks cannot prove source accuracy; reconciliation against source registers or an authorised source system is required.
+The dates below are delivery targets, not permission to bypass governance or safety gates. A phase is complete only when its acceptance criteria are met in a representative environment.
 
-The overall score averages only the dimensions that can be assessed for that submission. It is a prototype indicator, not an official national data-quality score.
+### Phase 0 — Product foundation and design authority — completed
 
-### Submission review and resubmission workflow
+Establish the core product, domain model, facility hierarchy, roles, indicator catalogue, validation, data dictionary, review workflow, audit trail, integrations registry, asynchronous imports, monitoring and deployment baseline.
 
-Imported submissions start as **Submitted** and are visible to authorised reviewers. Staff reviewers can approve a submission or reject it with a required actionable reason. A rejected current submission can be corrected through the normal import screen; the correction is stored as the next version and the rejected version remains preserved in the version history. Approved submissions cannot be overwritten or resubmitted for the same facility and reporting period. The submissions list shows current versions by default and provides a version-history view for auditability.
+Exit criteria:
+
+- Core workflows run end to end.
+- Database migrations are committed and reproducible.
+- Automated checks cover the critical data and workflow paths.
+- The product has clear ownership boundaries and a documented roadmap.
+
+### Phase 1 — Production readiness — target: 0–3 months
+
+Turn the foundation into a controlled deployable service.
+
+Deliverables:
+
+- Complete security review, dependency scanning, threat modelling and privacy impact assessment.
+- Add CI/CD with migration checks, test gates, static analysis and deploy approvals.
+- Move secrets to a managed secret store and remove operational secrets from local configuration.
+- Configure centralized logs, metrics, alert routing and on-call ownership.
+- Implement encrypted off-site backups, restore drills and recovery objectives.
+- Add rate limiting, session hardening, CSRF/origin review, upload malware scanning and file lifecycle controls.
+- Define retention, deletion, archival, access-review and incident-response policies.
+- Complete accessibility, browser, load and failure-mode testing.
+
+Exit criteria: a reproducible production deployment, tested restore, named operational owners, documented runbooks, no unresolved critical security findings and formal approval for a controlled pilot.
+
+### Phase 2 — Controlled facility pilot — target: 3–6 months
+
+Deploy with a small representative group of facilities and real reporting governance, while keeping patient-identifiable data out until the legal and security controls explicitly permit it.
+
+Deliverables:
+
+- Load the authority-approved indicator dictionary and reporting calendar.
+- Configure real users, scopes, reviewer roles and escalation paths.
+- Complete user acceptance testing with facility officers, reviewers, analysts and administrators.
+- Implement the first approved external connector, likely the target authority’s existing aggregate reporting interface.
+- Measure import completion, review turnaround, rejection causes, data-quality improvement and support burden.
+- Train users and publish operational, privacy and incident-response playbooks.
+
+Exit criteria: pilot facilities complete at least three reporting cycles, critical workflows meet agreed service levels, reconciliation demonstrates data integrity, and the governing authority signs off on expansion.
+
+### Phase 3 — Regional operational system — target: 6–12 months
+
+Expand from pilot to a dependable regional service.
+
+Deliverables:
+
+- Onboard all approved facilities and administrative levels.
+- Introduce formal service-level objectives and monthly reliability reviews.
+- Optimize PostgreSQL indexes, imports, dashboards and reports for regional volume.
+- Add connector monitoring, replay controls and reconciliation reports.
+- Add configurable notifications for late, failed, rejected and anomalous submissions.
+- Establish a support desk, release calendar, change-control board and regular access reviews.
+- Complete disaster-recovery exercise and capacity test.
+
+Exit criteria: the system supports the intended regional reporting population, meets reliability and recovery objectives for three consecutive months, and has an approved operating budget and support model.
+
+### Phase 4 — Interoperable national-scale platform — target: 12–24 months
+
+Scale the product across programmes and jurisdictions without losing definition governance or auditability.
+
+Deliverables:
+
+- Implement approved DHIS2/FHIR/REST/SFTP adapters with contract tests and version negotiation.
+- Add organization/tenant isolation where multiple authorities share the platform.
+- Introduce event-driven ingestion for high-volume sources and idempotent replay.
+- Add data lineage from source submission through transformation, approval, export and dashboard.
+- Establish a public interoperability profile and conformance test suite.
+- Add multilingual support, accessibility certification and regional hosting options.
+
+Exit criteria: the platform passes national interoperability, security, privacy, performance and operational acceptance testing.
+
+### Phase 5 — Intelligence and ecosystem — target: 24+ months
+
+Use the trusted data foundation to support better planning while keeping human accountability central.
+
+Deliverables:
+
+- Governed analytical warehouse and de-identified research access.
+- Benchmarking and equity views across facilities and populations.
+- Programme-specific workflows for maternal health, immunization, inpatient care, nutrition and supply chains.
+- Partner APIs and a controlled developer ecosystem.
+
+Exit criteria: every intelligence capability has a documented purpose, data lineage, validation method, bias review, human owner and safe-failure path.
+
+## Moonshot ideas
+
+These are intentionally ambitious directions, not current product claims:
+
+- **Health system digital twin:** simulate staffing, supplies, referral demand and reporting interventions before deploying them in the field.
+- **Privacy-preserving federation:** allow multiple authorities to learn regional patterns without centralizing sensitive facility-level data.
+- **Human-in-the-loop anomaly intelligence:** identify unusual patterns, missing services or probable reporting errors while showing the evidence and requiring an accountable reviewer.
+- **Offline-first facility operations:** local encrypted capture that synchronizes safely after connectivity returns, with conflict resolution and a complete audit trail.
+- **Universal indicator compiler:** translate an approved indicator definition into validation rules, database contracts, import templates, interoperability mappings and documentation.
+- **Natural-language governance assistant:** let authorized users ask why a number changed, which definition governed it, and which source submissions support it—with citations to the audit and lineage records.
+- **Interoperability autopilot:** detect changes in external data standards, propose mapping updates and run conformance tests before any production exchange changes.
+- **Early-warning operations network:** combine reporting timeliness, service utilization, stock availability and quality signals to identify emerging system stress—not to replace clinical or public-health judgment.
+- **Community-facing accountability layer:** publish safe, aggregated service availability and performance information while protecting facility staff, patients and vulnerable populations.
+- **Sustainable health-data infrastructure:** provide shared capabilities—identity, terminology, consent, audit, lineage and quality—to multiple health applications instead of building isolated reporting silos.
+
+## Data safety position
+
+OHDI is not a clinical record system and does not provide autonomous diagnosis or treatment recommendations. Patient-identifiable information must not be introduced until a formal legal basis, privacy impact assessment, security architecture, access model, retention policy, incident process and independent review are complete. Aggregate health reporting remains subject to the laws, standards, agreements and governance decisions of the operating jurisdiction.
 
 ## Architecture
 
 ```text
-Browser
-  └── Django templates + Chart.js
-        └── Django application (modular monolith)
-              ├── accounts       authentication and roles
-              ├── facilities     county/sub-county/facility registry
-              ├── data_management reporting periods, submissions and values
-              ├── quality        validation and data-quality assessments
-              ├── analytics      scoped dashboard queries
-              ├── reports        CSV/PDF exports
-              ├── audit          action history
-              └── api            authenticated, read-only REST endpoints
-                    └── PostgreSQL / SQLite
+Users and approved systems
+        │
+        ├── Web workspace: capture, review, catalogue, dictionary, dashboards
+        ├── Authenticated API and integration adapters
+        └── Import worker and scheduled operations services
+                │
+        Django modular application
+        ├── accounts          identity, roles and scope
+        ├── facilities        organization hierarchy
+        ├── data_management   periods, submissions, jobs and values
+        ├── quality           validation and assessments
+        ├── analytics         scoped decision views
+        ├── reports           CSV/PDF outputs
+        ├── integrations      mappings and exchange runs
+        ├── audit             material action history
+        └── core              health, alerts, backups and monitoring
+                │
+        PostgreSQL + encrypted object/file storage + backup destination
 ```
 
-## API endpoints
-
-All API endpoints require an authenticated session or token (session authentication is enabled for the MVP). The API is read-only in this release.
-
-- `GET /api/facilities/`
-- `GET /api/submissions/`
-- `GET /api/data-values/`
-
-The API uses the same user data-scope rules as the web interface. API write operations are intentionally disabled until a formal API ingestion and governance workflow is designed.
-
-## Tests and quality checks
+## Testing and quality gates
 
 ```bash
 python backend/manage.py check
-python backend/manage.py test
+python backend/manage.py makemigrations --check --dry-run
+python backend/manage.py test core integrations data_management quality
+python backend/manage.py check_operations
 ```
 
-## Deployment checklist
+Before each production release, run migration checks, security/dependency scans, integration contract tests, backup/restore verification, performance tests and a documented release approval.
 
-Before any shared or production deployment:
+## License and stewardship
 
-- Set `DEBUG=False` and a strong `SECRET_KEY`.
-- Set `ALLOWED_HOSTS` and `CSRF_TRUSTED_ORIGINS`.
-- Use PostgreSQL and configure `DATABASE_URL`.
-- Serve HTTPS and configure secure cookies.
-- Configure a proper static-file/CDN strategy and backups.
-- Remove or disable demo accounts and demo data.
-- Conduct a privacy impact assessment and security review.
-- Establish lawful purpose, data-sharing agreements, retention rules and access policies.
-- Obtain appropriate approvals before connecting to KHIS or any external health information system.
-- Do not use patient-identifiable information in this portfolio MVP.
-
-## Known MVP limitations
-
-- Facility, user and indicator configuration is performed through Django admin.
-- The dashboard is intended for demonstration-scale datasets; large-scale analytics will require query optimisation and possibly asynchronous processing.
-- The PDF report is a simple operational summary, not an approved statutory report template.
-- No live KHIS, EMR, HMIS, FHIR or county system integration is included.
-- No offline-first synchronisation, clinical decision support or patient-level record management is included.
-- Accuracy is not automatically certified by the application.
-
-## Milestone status and next work
-
-1. **Completed:** guided indicator catalogue and configurable validation-rule interface.
-2. **Completed:** approval/rejection workflows and resubmission versioning.
-3. **Completed:** governed data dictionary aligned to source-backed reporting definitions.
-4. **Completed foundation:** authorised integration registry, interoperability mappings and approved-submission CSV adapter. DHIS2, FHIR, REST and SFTP connector implementations should be added only after their approved external contracts and credentials are available.
-5. **Completed:** asynchronous imports, monitoring, backups, deployment automation and baseline production hardening. Remaining environment-specific work is external backup storage, alert delivery, centralized log aggregation, and production scheduler/secret-manager integration.
-
-## License
-
-MIT for the starter code. See `LICENSE`. Health data, institutional data and any third-party datasets remain subject to their own rights and legal requirements.
+The software is released under the MIT License. Health data, institutional data, reporting definitions, standards and third-party datasets remain subject to their own rights, agreements and legal restrictions. Production deployment requires accountable stewardship by the operating health authority and its appointed technical, privacy, security and programme owners.
