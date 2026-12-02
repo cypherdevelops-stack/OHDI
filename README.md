@@ -101,6 +101,14 @@ For asynchronous imports, run a second process:
 python backend/manage.py process_import_jobs --worker --interval 5
 ```
 
+To initialize a disposable/local OHDI environment with missing role users, demo facilities, indicators, reporting periods, submissions and quality assessments, run:
+
+```bash
+python scripts/bootstrap_ohdi.py
+```
+
+This reads `.env`, applies migrations, runs the idempotent initial-user bootstrap and seeds realistic-looking synthetic records. It is safe to rerun and does not reset existing passwords. The generated data is explicitly non-real test data and must not be used for clinical, statutory or operational decisions.
+
 For a local operational check:
 
 ```bash

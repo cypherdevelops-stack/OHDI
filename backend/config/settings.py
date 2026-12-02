@@ -42,6 +42,7 @@ TEMPLATES = [{
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.debug", "django.template.context_processors.request",
         "django.contrib.auth.context_processors.auth", "django.contrib.messages.context_processors.messages",
+        "core.context_processors.product_mode",
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
@@ -64,6 +65,7 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 LANGUAGE_CODE = "en-us"
 TIME_ZONE = os.getenv("TIME_ZONE", "Africa/Nairobi")
+OHDI_DATA_MODE = os.getenv("OHDI_DATA_MODE", "synthetic")
 USE_I18N = True
 USE_TZ = True
 STATIC_URL = "static/"

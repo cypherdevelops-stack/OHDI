@@ -25,11 +25,12 @@
   <main class="main-area">
     <header class="topbar"><div><span class="eyebrow">HEALTH INFORMATION MANAGEMENT</span><div class="topbar-title">{{ scope_label|default:'OHDI Workspace' }}</div></div><div class="topbar-right"><span class="environment-pill">DEMO ENVIRONMENT</span><span class="user-mini">{{ user.username }}</span></div></header>
     <section class="page-content">
+      {% if is_synthetic_data %}<div class="alert alert-info"><b>SYNTHETIC TEST DATA:</b> This OHDI environment contains generated demonstration records. It does not represent real people, patients, facilities or service delivery. Do not use it for clinical, statutory or operational decisions.</div>{% endif %}
       {% for message in messages %}<div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>{% endfor %}
       {% block content %}{% endblock %}
     </section>
     <footer class="footer">OpenHealth Data Intelligence · CyDevs · Portfolio MVP · Synthetic data environment</footer>
   </main>
 </div>
-{% else %}{% block public_content %}{% endblock %}{% endif %}
+{% else %}{% if is_synthetic_data %}<div class="alert alert-info" style="margin:12px 18px"><b>SYNTHETIC TEST DATA:</b> This environment contains generated demonstration records only. It does not represent real people or real health-service delivery.</div>{% endif %}{% block public_content %}{% endblock %}{% endif %}
 </body></html>
