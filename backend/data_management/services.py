@@ -147,4 +147,6 @@ def review_submission(*, reviewer, submission, decision, review_notes=""):
     submission.save(update_fields=["status", "reviewed_by", "reviewed_at", "review_notes", "updated_at"])
     action = "SUBMISSION_APPROVED" if decision == FacilitySubmission.Status.APPROVED else "SUBMISSION_REJECTED"
     record_event(user=reviewer, action=action, obj=submission, summary=f"{submission} was {decision.lower()}.", metadata={"review_notes": submission.review_notes, "version": submission.version})
+    from quality.anomaly_detector import scan_anomalies
+    scan_anomalies(submission=submission)
     return submission

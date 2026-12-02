@@ -15,6 +15,7 @@ from django.utils import timezone
 from facilities.models import County, Facility, SubCounty
 from data_management.models import FacilityDataValue, FacilitySubmission, Indicator, ReportingPeriod
 from quality.services import assess_submission
+from quality.anomaly_detector import scan_all_anomalies
 from command_center.services import generate_operational_alerts
 
 
@@ -35,6 +36,8 @@ INDICATORS = [
     ("REFERRALS_OUT", "Referrals sent to another facility", "Referral", "referrals", True, 0, 10000),
     ("ESSENTIAL_MEDICINE_STOCKOUT_DAYS", "Days with an essential medicine stock-out", "Supply chain", "days", False, 0, 31),
     ("COMMUNITY_HEALTH_VISITS", "Community health unit household visits", "Community health", "visits", False, 0, 50000),
+    ("MALARIA_CASES", "Suspected malaria cases", "Disease surveillance", "cases", True, 0, 100000),
+    ("DIARRHOEA_CASES", "Acute watery diarrhoea cases", "Disease surveillance", "cases", True, 0, 100000),
 ]
 
 COUNTIES = {
@@ -59,6 +62,16 @@ FACILITIES = [
     ("Kaiti Health Centre", "MKU-F002", "MKU", "Kaiti", "3", "PUBLIC", 720),
     ("Wote Medical Clinic", "MKU-F003", "MKU", "Makueni", "3", "PRIVATE", 430),
 ]
+
+# Add a credible network of smaller facilities so county-level trends have
+# enough longitudinal breadth for anomaly detection. Codes are synthetic.
+for county_code, (_, county_subcounties) in COUNTIES.items():
+    for subcounty_name, _ in county_subcounties:
+        for number in range(1, 5):
+            level = "2" if number in {1, 2} else "3"
+            ownership = ["PUBLIC", "PUBLIC", "FAITH_BASED", "PRIVATE"][number - 1]
+            base = 190 + number * 75 + (20 if county_code in {"NBI", "KSM"} else 0)
+            FACILITIES.append((f"{subcounty_name} Community Facility {number}", f"{county_code}-{subcounty_name[:2].upper()}-{number:02d}", county_code, subcounty_name, level, ownership, base))
 
 
 class Command(BaseCommand):
@@ -106,7 +119,7 @@ class Command(BaseCommand):
         today = timezone.localdate()
         months = []
         year, month = today.year, today.month
-        for _ in range(3):
+        for _ in range(15):
             months.append((year, month))
             month -= 1
             if month == 0:
@@ -121,10 +134,11 @@ class Command(BaseCommand):
                     facility=facility,
                     period=period,
                     defaults={
-                        "status": FacilitySubmission.Status.APPROVED if period_index == 0 and facility_index % 4 == 0 else FacilitySubmission.Status.SUBMITTED,
+                        "status": FacilitySubmission.Status.REJECTED if facility.code == "NBI-F002" and period_index == 14 else (FacilitySubmission.Status.APPROVED if period_index % 4 == 0 else FacilitySubmission.Status.SUBMITTED),
                         "source_filename": f"kenya_synthetic_{facility.code}_{period_year}_{period_month:02d}.csv",
                         "notes": "Synthetic student-project record. Patterns illustrate uneven access, reporting delays and occasional incomplete facility returns; no patient is represented.",
-                        "submitted_at": timezone.make_aware(datetime.combine(period.due_date + timedelta(days=(facility_index % 5) * 3 - 2), datetime.min.time())),
+                        "submitted_at": timezone.make_aware(datetime.combine(period.due_date + timedelta(days=((12 if facility.code == "NBI-F002" and period_index >= 13 else (facility_index % 5) * 3) - 2)), datetime.min.time())),
+                        "review_notes": "Synthetic late return rejected for correction: attendance total did not reconcile with the facility register." if facility.code == "NBI-F002" and period_index == 14 else "",
                     },
                 )
                 if not created:
@@ -135,7 +149,7 @@ class Command(BaseCommand):
                     scale *= 0.82
                 if ownership == "PRIVATE":
                     scale *= 0.72
-                if period_index == 2 and facility_index in {1, 4, 8, 10}:
+                if period_index >= 13 and facility.code == "NBI-F002":
                     scale *= 0.68
                 opd = max(35, int(typical_opd * scale))
                 male = int(opd * (0.44 + (facility_index % 3) * 0.02))
@@ -154,7 +168,12 @@ class Command(BaseCommand):
                     "REFERRALS_OUT": max(1, int(opd * (0.012 if level in {"2", "3"} else 0.006))),
                     "ESSENTIAL_MEDICINE_STOCKOUT_DAYS": (4 + facility_index * 2 + period_index) if county_code == "TRK" else (facility_index + period_index) % 9,
                     "COMMUNITY_HEALTH_VISITS": max(12, int(opd * 0.16)),
+                    "MALARIA_CASES": max(4, int(opd * (0.035 if county_code not in {"KSM", "TRK"} else (0.11 if period_index >= 13 else 0.04)))),
+                    "DIARRHOEA_CASES": max(2, int(opd * (0.018 if county_code not in {"KSM", "TRK"} else (0.065 if period_index >= 13 else 0.022)))),
                 }
+
+                if county_code == "MKU" and level in {"2", "3"} and period_index >= 12:
+                    values["ESSENTIAL_MEDICINE_STOCKOUT_DAYS"] = 12 + (facility_index % 3)
 
                 if facility.level == "2" or (facility_index + period_index) % 7 == 0:
                     values.pop("COMMUNITY_HEALTH_VISITS", None)
@@ -188,6 +207,8 @@ class Command(BaseCommand):
                 user.save(update_fields=["role", "county", "sub_county", "facility"])
 
         generated_alerts = generate_operational_alerts()
-        self.stdout.write(self.style.SUCCESS(f"Kenya synthetic data ready: {len(facilities)} facilities, {len(INDICATORS)} indicators, 3 reporting months."))
+        anomaly_alerts = scan_all_anomalies()
+        self.stdout.write(self.style.SUCCESS(f"Kenya synthetic data ready: {len(facilities)} facilities, {len(INDICATORS)} indicators, 15 reporting months."))
         self.stdout.write(f"Command centre seeded {generated_alerts.count()} current operational alerts for demonstration.")
+        self.stdout.write(f"Anomaly scanner detected {len(anomaly_alerts)} statistical and early-warning alerts.")
         self.stdout.write("All records are generated test data; no real patient or facility is represented.")

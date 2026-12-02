@@ -17,6 +17,7 @@
     <div class="nav-label">WORKSPACE</div>
     <a class="nav-link" href="{% url 'dashboard' %}">◫ <span>Overview</span></a>
     <a class="nav-link" href="{% url 'command_center:index' %}">⚠ <span>Operations centre</span></a>
+    <a class="nav-link" href="{% url 'anomalies:list' %}">◌ <span>Early warnings</span></a>
     <a class="nav-link" href="{% url 'facilities:list' %}">⌂ <span>Facilities</span></a>
     <a class="nav-link" href="{% url 'submissions:list' %}">▤ <span>Submissions</span></a>
     {% if user.can_submit_data %}<a class="nav-link" href="{% url 'submissions:import' %}">＋ <span>Import data</span></a>{% endif %}

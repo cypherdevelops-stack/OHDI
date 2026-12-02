@@ -58,4 +58,7 @@ def assess_submission(submission, checked_by=None):
         submission=submission,
         defaults={"overall_score": Decimal(str(overall)) if overall is not None else None, "dimensions": dimensions, "issues": issues, "checked_by": checked_by},
     )
+    # Keep anomaly intelligence attached to the same import/review lifecycle as quality scoring.
+    from .anomaly_detector import scan_anomalies
+    scan_anomalies(submission=submission)
     return assessment
