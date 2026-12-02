@@ -1,10 +1,15 @@
 indicator_code,value,notes
-OPD_TOTAL,1200,All outpatient visits
-OPD_MALE,680,Male outpatient visits
-OPD_FEMALE,520,Female outpatient visits
-IPD_ADMISSIONS,140,Inpatient admissions
-IPD_DISCHARGES,132,Inpatient discharges
-IPD_BED_DAYS,670,Total inpatient bed days
-ANC_1ST_VISIT,85,First antenatal visits
-ANC_4TH_VISIT,48,Fourth antenatal visits
-IMMUNISATION_PENTA3,73,Penta 3 doses
+OPD_TOTAL,1120,Synthetic example for a Kenyan level 4 county hospital
+OPD_MALE,500,Aggregate outpatient visits by sex
+OPD_FEMALE,620,Aggregate outpatient visits by sex
+IPD_ADMISSIONS,52,Inpatient admissions
+IPD_DISCHARGES,48,Discharges may differ from admissions in the reporting month
+IPD_BED_DAYS,348,Total inpatient bed days
+ANC_1ST_VISIT,61,First antenatal visits
+ANC_4TH_VISIT,27,Fourth antenatal visits
+FACILITY_DELIVERIES,31,Facility deliveries
+PNC_48H,24,Postnatal care within 48 hours
+IMMUNISATION_PENTA3,34,Penta 3 doses
+REFERRALS_OUT,14,Referrals sent to another facility
+ESSENTIAL_MEDICINE_STOCKOUT_DAYS,6,Days with an essential medicine stock-out
+COMMUNITY_HEALTH_VISITS,167,Community health unit household visits
