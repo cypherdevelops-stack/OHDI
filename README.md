@@ -45,6 +45,7 @@ The current release includes:
 - Monitoring dashboard at `/monitoring/` and health probe at `/healthz/`.
 - Import worker, backup command, backup retention and container deployment automation.
 - Structured logs, operational alerts and deployment health checks.
+- Idempotent initial-user bootstrap that creates role-level accounts only when they are missing, without seeding synthetic health data or changing existing passwords.
 
 The foundation is production-oriented, but production use still requires completion of the readiness gates and formal approval described below.
 
@@ -126,6 +127,22 @@ Required production controls:
 - Named system owners for indicators, integrations, security and operations.
 
 Never run the demo seed command or use demo credentials in a production environment.
+
+### Initial role accounts on Render
+
+The deployment entrypoint runs `python backend/manage.py ensure_initial_users` after migrations. This command creates the following users only if their usernames do not already exist:
+
+| Role | Default username | Local development password |
+|---|---|---|
+| System administrator | `ohdi_admin` | `OHDI-Demo-ChangeMe!` |
+| County administrator | `county_manager` | `OHDI-Demo-ChangeMe!` |
+| Sub-county administrator | `subcounty_manager` | `OHDI-Demo-ChangeMe!` |
+| Facility data officer | `facility_officer` | `OHDI-Demo-ChangeMe!` |
+| Data analyst | `data_analyst` | `OHDI-Demo-ChangeMe!` |
+
+Local defaults are used only when `DEBUG=True`. On Render, set strong passwords in the service environment using `OHDI_ADMIN_PASSWORD`, `OHDI_COUNTY_MANAGER_PASSWORD`, `OHDI_SUBCOUNTY_MANAGER_PASSWORD`, `OHDI_FACILITY_OFFICER_PASSWORD` and `OHDI_DATA_ANALYST_PASSWORD`. `OHDI_BOOTSTRAP_PASSWORD` is supported as a shared fallback, but unique passwords are strongly recommended. The command never resets an existing user’s password, role or scope, so redeployments are safe and existing accounts remain under administrator control.
+
+Set `OHDI_BOOTSTRAP_USERS=False` to disable this behavior after all required accounts have been established.
 
 ## Governance features
 
