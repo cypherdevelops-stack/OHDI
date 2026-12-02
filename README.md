@@ -37,6 +37,7 @@ The current release includes:
 - Data-quality assessment for completeness, validity, consistency, timeliness and uniqueness.
 - Submission approval, rejection, correction and resubmission versioning.
 - Facility, county and sub-county dashboards.
+- County Health Operations Centre at `/command-center/` with scoped early-warning alerts and intervention tracking.
 - CSV and PDF operational reports.
 - Audit events for material data and governance actions.
 - Read-only authenticated REST API under `/api/`.
@@ -45,6 +46,12 @@ The current release includes:
 - Monitoring dashboard at `/monitoring/` and health probe at `/healthz/`.
 - Import worker, backup command, backup retention and container deployment automation.
 - Structured logs, operational alerts and deployment health checks.
+
+### County Health Operations Centre
+
+The command centre turns synthetic aggregate reports into a response workflow. It evaluates medicine stock-outs, late reports, incomplete returns, referral pressure, sharp OPD drops and missing current submissions. Each alert is scoped to the signed-in user's facilities and can be acknowledged, resolved with notes, or linked to an owned intervention with a due date and lifecycle status. The dashboard also summarizes county reporting readiness and critical hotspots.
+
+The rules are illustrative student-project logic, not official KHIS thresholds. Before operational use, replace them with approved county or national definitions, confirm escalation ownership, and add the required privacy, security and service-availability controls.
 - Idempotent initial-user bootstrap that creates role-level accounts only when they are missing, without seeding synthetic health data or changing existing passwords.
 
 The foundation is production-oriented, but production use still requires completion of the readiness gates and formal approval described below.

@@ -10,6 +10,7 @@ urlpatterns = [
     path("healthz/", core_views.healthz, name="healthz"),
     path("ping", core_views.ping, name="ping"),
     path("ping/", core_views.ping, name="ping-slash"),
+    path("command-center/", include("command_center.urls")),
     path("monitoring/", core_views.monitoring, name="monitoring"),
     path("login/", auth_views.LoginView.as_view(template_name="registration/login.html", authentication_form=LoginForm), name="login"),
     path("signup/", account_views.signup, name="signup"),

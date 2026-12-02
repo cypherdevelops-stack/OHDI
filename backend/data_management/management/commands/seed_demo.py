@@ -15,6 +15,7 @@ from django.utils import timezone
 from facilities.models import County, Facility, SubCounty
 from data_management.models import FacilityDataValue, FacilitySubmission, Indicator, ReportingPeriod
 from quality.services import assess_submission
+from command_center.services import generate_operational_alerts
 
 
 User = get_user_model()
@@ -134,6 +135,8 @@ class Command(BaseCommand):
                     scale *= 0.82
                 if ownership == "PRIVATE":
                     scale *= 0.72
+                if period_index == 2 and facility_index in {1, 4, 8, 10}:
+                    scale *= 0.68
                 opd = max(35, int(typical_opd * scale))
                 male = int(opd * (0.44 + (facility_index % 3) * 0.02))
                 values = {
@@ -184,5 +187,7 @@ class Command(BaseCommand):
                 user.role, user.county, user.sub_county, user.facility = role, county, subcounty, facility
                 user.save(update_fields=["role", "county", "sub_county", "facility"])
 
+        generated_alerts = generate_operational_alerts()
         self.stdout.write(self.style.SUCCESS(f"Kenya synthetic data ready: {len(facilities)} facilities, {len(INDICATORS)} indicators, 3 reporting months."))
+        self.stdout.write(f"Command centre seeded {generated_alerts.count()} current operational alerts for demonstration.")
         self.stdout.write("All records are generated test data; no real patient or facility is represented.")

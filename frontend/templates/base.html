@@ -6,6 +6,7 @@
   <title>{% block title %}OHDI{% endblock %} · OpenHealth Data Intelligence</title>
   <link rel="stylesheet" href="{% static 'css/ohdi.css' %}">
   <link rel="stylesheet" href="{% static 'css/mobile.css' %}">
+  <link rel="stylesheet" href="{% static 'css/command_center.css' %}">
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
@@ -15,6 +16,7 @@
     <a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark">OH</span><span><b>OpenHealth</b><small>DATA INTELLIGENCE</small></span></a>
     <div class="nav-label">WORKSPACE</div>
     <a class="nav-link" href="{% url 'dashboard' %}">◫ <span>Overview</span></a>
+    <a class="nav-link" href="{% url 'command_center:index' %}">⚠ <span>Operations centre</span></a>
     <a class="nav-link" href="{% url 'facilities:list' %}">⌂ <span>Facilities</span></a>
     <a class="nav-link" href="{% url 'submissions:list' %}">▤ <span>Submissions</span></a>
     {% if user.can_submit_data %}<a class="nav-link" href="{% url 'submissions:import' %}">＋ <span>Import data</span></a>{% endif %}

@@ -21,7 +21,7 @@ INSTALLED_APPS = [
     "django.contrib.admin", "django.contrib.auth", "django.contrib.contenttypes",
     "django.contrib.sessions", "django.contrib.messages", "django.contrib.staticfiles",
     "rest_framework", "core", "accounts", "facilities", "data_management", "quality",
-    "analytics", "reports", "audit", "api", "integrations",
+    "analytics", "reports", "audit", "api", "integrations", "command_center",
 ]
 
 MIDDLEWARE = [

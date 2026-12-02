@@ -9,6 +9,7 @@ OpenHealth_Data_Intelligence_MVP/
 │   ├── audit/                Audit-event model and recording helper
 │   ├── config/               Django settings, URL routing, WSGI and ASGI
 │   ├── core/                 Landing page and dashboard controller
+│   ├── command_center/       Scoped operational alerts and intervention workflow
 │   ├── data_management/      Reporting periods, indicators, submissions,
 │   │   ├── management/commands/  Synthetic demo data seeder
 │   │   └── importers.py      CSV/XLSX parsing and validation
@@ -34,6 +35,7 @@ OpenHealth_Data_Intelligence_MVP/
 - `User` may be scoped to a county, sub-county or facility and receives a role.
 - `ReportingPeriod` identifies one calendar month.
 - `FacilitySubmission` links one facility to one reporting period (unique pair).
+- `HealthAlert` records a facility-level operational signal and its lifecycle; `Intervention` records the accountable response action.
 - `FacilityDataValue` links a submission to one indicator (unique pair).
 - `QualityAssessment` stores a transparent, dimension-by-dimension assessment.
 - `AuditEvent` records important data operations.
