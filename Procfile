@@ -1,1 +1,1 @@
-web: gunicorn config.wsgi:application --pythonpath backend --log-file -
+web: sh -c "python backend/manage.py migrate --noinput && python backend/manage.py ensure_initial_users && python backend/manage.py collectstatic --noinput && gunicorn config.wsgi:application --pythonpath backend --log-file -"
