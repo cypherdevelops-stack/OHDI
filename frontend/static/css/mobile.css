@@ -1,0 +1,45 @@
+/* Portrait-first layout adjustments for phones and narrow tablets. */
+@media (max-width: 600px) {
+  body { overflow-x: hidden; }
+  .sidebar { width: 56px; padding: 16px 6px; }
+  .brand { margin: 0 3px 28px; }
+  .brand-mark { width: 38px; height: 38px; }
+  .topbar { min-height: 68px; height: auto; padding: 13px 12px; }
+  .topbar-title { font-size: 13px; }
+  .page-content { padding: 18px 10px 30px; }
+  .page-heading { gap: 14px; margin-bottom: 18px; }
+  .page-heading h1 { font-size: 22px; line-height: 1.2; }
+  .page-heading p { font-size: 12px; }
+  .page-heading > div:last-child { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+  .page-heading > div:last-child .btn { flex: 1 1 auto; }
+  .btn { min-height: 42px; padding: 10px 12px; }
+  .stats-grid, .stats-grid.three { grid-template-columns: 1fr 1fr; gap: 9px; }
+  .stat-card { padding: 14px 12px; }
+  .stat-card strong { font-size: 23px; }
+  .stat-card span { font-size: 10px; }
+  .panel { padding: 14px; border-radius: 11px; }
+  .panel-heading { align-items: flex-start; flex-wrap: wrap; }
+  .panel-heading h2 { font-size: 14px; }
+  .table-scroll { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  table { min-width: 650px; }
+  .form-panel form { gap: 8px; }
+  .search-form { flex-direction: column; max-width: none; }
+  .login-wrap { min-height: 100svh; padding: 12px; }
+  .login-panel { padding: 24px 18px; border-radius: 12px; }
+  .login-panel .brand { margin-bottom: 26px; }
+  .login-panel h1 { font-size: 24px; }
+  .landing { min-height: 100svh; padding: 12vw 7vw; }
+  .landing h1 { font-size: 32px; }
+  .landing-art { height: 220px; }
+  .mock-panel { transform: none; }
+  .footer { padding: 14px; }
+}
+
+@media (max-width: 390px) {
+  .sidebar { width: 48px; }
+  .topbar { padding-left: 9px; padding-right: 9px; }
+  .page-content { padding-left: 8px; padding-right: 8px; }
+  .stats-grid, .stats-grid.three { grid-template-columns: 1fr; }
+  .stat-card strong { font-size: 21px; }
+  .login-panel { padding: 21px 15px; }
+}
