@@ -29,6 +29,11 @@ def healthz(request):
     return JsonResponse({"status": "ok" if status == 200 else "degraded", "checks": checks}, status=status)
 
 
+def ping(request):
+    """Minimal no-database liveness endpoint for uptime monitors."""
+    return JsonResponse({"status": "ok"})
+
+
 @staff_member_required
 def monitoring(request):
     return render(request, "monitoring/index.html", {
