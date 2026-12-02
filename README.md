@@ -119,7 +119,7 @@ python backend/manage.py test core integrations data_management quality
 
 ## Production deployment baseline
 
-Use PostgreSQL, a strong secret, HTTPS, a managed backup destination and a process supervisor. The included Docker entrypoint applies committed migrations and collects static files before starting the configured process. Docker Compose defines separate web, import-worker and backup-loop services for a local production-like topology.
+Use PostgreSQL, a strong secret, HTTPS, a managed backup destination and a process supervisor. The Render `Procfile` and included Docker entrypoint run `bootstrap_ohdi` before starting the web process. In the default `synthetic` data mode this applies migrations, creates missing users and populates realistic-looking synthetic facilities, indicators, reporting periods, submissions and quality assessments. Docker Compose defines separate web, import-worker and backup-loop services for a local production-like topology.
 
 Required production controls:
 
@@ -135,6 +135,8 @@ Required production controls:
 - Named system owners for indicators, integrations, security and operations.
 
 Never run the demo seed command or use demo credentials in a production environment.
+
+For a disposable Render/demo environment, keep `OHDI_DATA_MODE=synthetic`. For an actual production database, set `OHDI_DATA_MODE=production`; startup will still apply migrations and create missing configured users, but it will skip synthetic data seeding.
 
 ### Initial role accounts on Render
 
